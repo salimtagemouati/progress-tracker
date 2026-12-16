@@ -5,7 +5,6 @@
 [![Vite](https://img.shields.io/badge/Vite-5.x-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![Capacitor](https://img.shields.io/badge/Capacitor-iOS%20%26%20Android-119EFF?logo=capacitor&logoColor=white)](https://capacitorjs.com/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![CI](https://img.shields.io/github/actions/workflow/status/SalimTag/progress-tracker/ci.yml?label=CI&logo=github)](https://github.com/SalimTag/progress-tracker/actions)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 > A mobile-first productivity app that runs natively on iOS, Android, and the Web from a single codebase. Track activities, manage progress, and stay organized with a fast, native-like experience — built with React, TypeScript, and Capacitor.
@@ -71,7 +70,6 @@
 | **Native Plugins** | Capacitor Haptics, Notifications, Storage, StatusBar | Native APIs |
 | **Testing** | Vitest + React Testing Library | Unit & component tests |
 | **Linting** | ESLint + Prettier | Code quality & formatting |
-| **CI/CD** | GitHub Actions | Automated build & deploy |
 
 ---
 
@@ -118,7 +116,7 @@
 
 ```bash
 # Clone the repository
-git clone https://github.com/SalimTag/progress-tracker.git
+git clone https://github.com/salimtagemouati/progress-tracker.git
 cd progress-tracker
 
 # Install dependencies
@@ -292,20 +290,6 @@ describe('Dashboard', () => {
 
 ---
 
-## ⚙️ CI/CD Pipeline
-
-GitHub Actions runs on every push and pull request:
-
-| Job | Trigger | Steps |
-|-----|---------|-------|
-| **Lint & Type Check** | Push / PR | ESLint → TypeScript |
-| **Test** | Push / PR | Vitest test suite |
-| **Web Build** | Push to `main` | Vite build → Vercel deploy |
-| **iOS Build** | Push to `main` | Capacitor sync → Xcode archive → artifact |
-| **Android Build** | Push to `main` | Capacitor sync → Gradle build → APK artifact |
-
----
-
 ## 🤝 Contributing
 
 1. **Fork** the repository
@@ -346,7 +330,7 @@ MIT © 2025 Salim Tagemouati — see [LICENSE](LICENSE) for details.
 
 **Salim Tagemouati**
 
-- 🌐 GitHub: [@SalimTag](https://github.com/SalimTag)
+- 🌐 GitHub: [@salimtagemouati](https://github.com/salimtagemouati)
 - 💼 LinkedIn: [Salim Tagemouati](#) <!-- Add your LinkedIn URL -->
 - 🌍 Location: Morocco
 - 💡 Open to opportunities in Mobile, Frontend, and Full-Stack Engineering
@@ -358,7 +342,7 @@ MIT © 2025 Salim Tagemouati — see [LICENSE](LICENSE) for details.
 </p>
 
 <p align="center">
-  Made with ❤️ in Morocco 🇲🇦 by <a href="https://github.com/SalimTag">Salim Tagemouati</a>
+  Made with ❤️ in Morocco 🇲🇦 by <a href="https://github.com/salimtagemouati">Salim Tagemouati</a>
 </p>
 
 <p align="center">
