@@ -1,12 +1,19 @@
 # Progress Tracker
 
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Capacitor](https://img.shields.io/badge/Capacitor-7-119EFF?logo=capacitor&logoColor=white)](https://capacitorjs.com/)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-
 A mobile-first personal progress tracker: daily habits (water, reading, gym), activities by category, and a small task board. It runs in the browser as an installable PWA and wraps into iOS and Android apps with Capacitor. Data stays on the device.
+
+## Quick start
+
+Requires Node.js 20 or later.
+
+```bash
+npm ci
+npm run dev          # web dev server
+npm run build        # type-check and production build (includes the service worker)
+npm run preview      # serve the production build
+npm run test:run     # run the tests once
+npm run lint
+```
 
 ## What it does
 
@@ -25,19 +32,6 @@ All data is saved locally with `localforage` (IndexedDB in the browser). There i
 
 React 19, TypeScript, Vite 7, Tailwind CSS 4, Zustand, Framer Motion, React Router 7, Radix UI primitives, Capacitor 7, Vitest with React Testing Library.
 
-## Run it
-
-Requires Node.js 20 or later.
-
-```bash
-npm install
-npm run dev          # web dev server
-npm run build        # type-check and production build (includes the service worker)
-npm run preview      # serve the production build
-npm run test:run     # run the tests once
-npm run lint
-```
-
 ### Mobile builds
 
 ```bash
@@ -48,7 +42,11 @@ npm run cap:android  # build, copy and open Android Studio
 
 iOS builds need Xcode; Android builds need Android Studio.
 
-## Project layout
+## Tests
+
+Run `npm run lint`, `npm run type-check` and `npm run test:ci`.
+
+## Project structure
 
 ```
 src/
@@ -60,7 +58,7 @@ src/
 ios/, android/    Capacitor native projects
 ```
 
-## Status
+## Results
 
 A personal project in progress. The test suite is small (a few smoke and store tests), and `DailyProgress.tsx` is a large component that would benefit from being split.
 
