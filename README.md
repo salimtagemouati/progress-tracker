@@ -2,9 +2,11 @@
 
 A mobile-first personal progress tracker: daily habits (water, reading, gym), activities by category, and a small task board. It runs in the browser as an installable PWA and wraps into iOS and Android apps with Capacitor. Data stays on the device.
 
+<img src="docs/activities.png" alt="Activities with three sample entries" width="270">
+
 ## Quick start
 
-Requires Node.js 20 or later.
+Requires Node.js 22 or later.
 
 ```bash
 npm ci
@@ -58,9 +60,13 @@ src/
 ios/, android/    Capacitor native projects
 ```
 
+## Storage and recovery
+
+The activity store serializes writes to localForage. Where available, Web Locks also coordinate writes between tabs. A failed save leaves the form open so you can retry. There is no cloud sync.
+
 ## Results
 
-A personal project in progress. The test suite is small (a few smoke and store tests), and `DailyProgress.tsx` is a large component that would benefit from being split.
+A personal project in progress. Tests cover the activity sheet, filtering controls, persisted updates and application routes. Browser storage is local to this device. Clearing site data can remove your history.
 
 ## License
 

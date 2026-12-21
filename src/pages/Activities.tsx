@@ -46,17 +46,32 @@ export default function Activities() {
   const [filter, setFilter] = useState("All");
   const [showAddSheet, setShowAddSheet] = useState(false);
 
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+
   useEffect(() => {
-    if (!loaded) load();
+    if (!loaded) void load().catch(() => setLoadFailed(true));
   }, [loaded, load]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = name.trim();
-    if (!trimmed) return;
+    if (!trimmed || saving) return;
+    setSaving(true);
 
     await hapticImpact(ImpactStyle.Light);
-    await add({ name: trimmed, category, amount: amount.trim() || undefined });
+    try {
+      await add({ name: trimmed, category, amount: amount.trim() || undefined });
+    } catch {
+      toast({
+        title: "Could not save activity",
+        description: "Check device storage and try again.",
+        variant: "destructive",
+      });
+      return;
+    } finally {
+      setSaving(false);
+    }
     setName("");
     setAmount("");
     setShowAddSheet(false);
@@ -68,7 +83,12 @@ export default function Activities() {
 
   const handleDelete = async (id: string, activityName: string) => {
     await hapticImpact(ImpactStyle.Medium);
-    remove(id);
+    try {
+      await remove(id);
+    } catch {
+      toast({ title: "Could not delete activity", variant: "destructive" });
+      return;
+    }
     toast({
       title: "Activity deleted",
       description: `${activityName} has been removed.`,
@@ -77,7 +97,11 @@ export default function Activities() {
 
   const handleToggle = async (id: string) => {
     await hapticSelection();
-    toggle(id);
+    try {
+      await toggle(id);
+    } catch {
+      toast({ title: "Could not update activity", variant: "destructive" });
+    }
   };
 
   const filterOptions = ["All", "Done", "Pending", ...CATEGORIES];
@@ -89,7 +113,7 @@ export default function Activities() {
   });
 
   return (
-    <PageShell className="grid gap-6">
+    <PageShell className="grid content-start gap-6">
       <div>
         <h2 className="text-2xl font-bold text-foreground">Activities</h2>
         <p className="text-sm text-muted-foreground mt-1">Add and manage your daily activities</p>
@@ -98,7 +122,8 @@ export default function Activities() {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <p className="text-sm text-muted-foreground">{filtered.length} activities shown</p>
         <select
-          className="input text-sm max-w-[120px]"
+          aria-label="Filter activities"
+          className="input text-[16px] max-w-[150px]"
           value={filter}
           onChange={e => setFilter(e.target.value)}
         >
@@ -110,7 +135,23 @@ export default function Activities() {
         </select>
       </div>
 
-      {filtered.length === 0 ? (
+      {!loaded ? (
+        loadFailed ? (
+          <div role="alert">
+            Could not load your activities.
+            <Button
+              onClick={() => {
+                setLoadFailed(false);
+                void load().catch(() => setLoadFailed(true));
+              }}
+            >
+              Retry
+            </Button>
+          </div>
+        ) : (
+          <p role="status">Loading activities…</p>
+        )
+      ) : filtered.length === 0 ? (
         <Card className="p-12 text-center">
           <p className="text-muted-foreground">No activities found.</p>
           {filter !== "All" && (
@@ -124,15 +165,18 @@ export default function Activities() {
           {filtered.map(it => (
             <Card key={it.id} className="flex items-center justify-between px-4 py-3 min-h-[60px]">
               <div className="flex items-center gap-3 flex-1 min-w-0">
-                <input
-                  type="checkbox"
-                  checked={it.status === "Done"}
-                  onChange={() => handleToggle(it.id)}
-                  className="h-5 w-5 rounded border-input text-primary focus:ring-primary touch-manipulation flex-shrink-0"
-                />
+                <label className="flex min-w-11 min-h-11 items-center justify-center">
+                  <input
+                    aria-label={it.name}
+                    type="checkbox"
+                    checked={it.status === "Done"}
+                    onChange={() => handleToggle(it.id)}
+                    className="h-5 w-5 rounded border-input text-primary focus:ring-primary touch-manipulation flex-shrink-0"
+                  />
+                </label>
                 <div className="min-w-0 flex-1">
                   <p
-                    className={`font-medium text-sm break-words ${
+                    className={`font-medium text-sm md:text-base break-words ${
                       it.status === "Done"
                         ? "line-through text-muted-foreground"
                         : "text-foreground"
@@ -153,7 +197,7 @@ export default function Activities() {
                     variant="ghost"
                     size="icon"
                     aria-label={`Delete ${it.name}`}
-                    className="text-destructive hover:text-destructive"
+                    className="min-h-11 min-w-11 text-destructive hover:text-destructive"
                   >
                     <TrashIcon className="h-4 w-4" />
                   </Button>
@@ -185,19 +229,23 @@ export default function Activities() {
       <FAB onClick={() => setShowAddSheet(true)} />
 
       <Sheet open={showAddSheet} onOpenChange={setShowAddSheet}>
-        <SheetContent side="bottom" className="h-[400px]">
+        <SheetContent side="bottom" className="max-h-[90dvh] overflow-y-auto pb-10">
           <SheetHeader>
             <SheetTitle>Add New Activity</SheetTitle>
             <SheetDescription>Create a new activity to track your progress.</SheetDescription>
           </SheetHeader>
 
-          <form onSubmit={submit} className="grid gap-4 mt-6">
+          <form onSubmit={submit} aria-label="New activity" className="grid gap-4 p-4 md:p-6">
             <div>
-              <label className="block text-sm font-medium mb-2 text-foreground">
+              <label
+                htmlFor="activity-name"
+                className="block text-sm font-medium mb-2 text-foreground"
+              >
                 Activity Name
               </label>
               <input
-                className="input"
+                id="activity-name"
+                className="input text-[16px]"
                 placeholder="e.g., German study, Workout"
                 value={name}
                 onChange={e => setName(e.target.value)}
@@ -207,11 +255,17 @@ export default function Activities() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium mb-2 text-foreground">Category</label>
+                <label
+                  htmlFor="activity-category"
+                  className="block text-sm font-medium mb-2 text-foreground"
+                >
+                  Category
+                </label>
                 <select
-                  className="input"
+                  id="activity-category"
+                  className="input text-[16px]"
                   value={category}
                   onChange={e => setCategory(e.target.value as Category)}
                 >
@@ -224,11 +278,15 @@ export default function Activities() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-2 text-foreground">
+                <label
+                  htmlFor="activity-amount"
+                  className="block text-sm font-medium mb-2 text-foreground"
+                >
                   Amount (Optional)
                 </label>
                 <input
-                  className="input"
+                  id="activity-amount"
+                  className="input text-[16px]"
                   placeholder="e.g., 30 min, 10 pages"
                   value={amount}
                   onChange={e => setAmount(e.target.value)}
@@ -242,7 +300,9 @@ export default function Activities() {
               <Button type="button" variant="outline" onClick={() => setShowAddSheet(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Add Activity</Button>
+              <Button className="min-h-11" type="submit" disabled={saving || !name.trim()}>
+                Add Activity
+              </Button>
             </SheetFooter>
           </form>
         </SheetContent>
