@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@config "../tailwind.config.js";
 
 /* Tailwind v4 CSS Variables */
 @layer base {

@@ -1,13 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { BrowserRouter } from "react-router-dom";
+import { ToastProvider } from "../components/ToastProvider";
 import Activities from "../pages/Activities";
-import {
-  mockMobileViewport,
-  checkTouchTargetSize,
-  createMobileUser,
-  mockCapacitorPlugins,
-} from "./mobile-test-utils";
+import { mockMobileViewport, createMobileUser, mockCapacitorPlugins } from "./mobile-test-utils";
+
+const add = vi.hoisted(() => vi.fn());
 
 // Mock the activities store
 vi.mock("../store/activities", () => ({
@@ -30,7 +28,7 @@ vi.mock("../store/activities", () => ({
       },
     ],
     loaded: true,
-    add: vi.fn(),
+    add,
     toggle: vi.fn(),
     remove: vi.fn(),
   }),
@@ -39,12 +37,14 @@ vi.mock("../store/activities", () => ({
 const renderActivitiesPage = () => {
   return render(
     <BrowserRouter>
-      <Activities />
+      <ToastProvider>
+        <Activities />
+      </ToastProvider>
     </BrowserRouter>
   );
 };
 
-describe.skip("Activities Page - Mobile Optimization", () => {
+describe("Activities Page - Mobile Optimization", () => {
   // Mock Capacitor plugins
   mockCapacitorPlugins();
 
@@ -60,33 +60,24 @@ describe.skip("Activities Page - Mobile Optimization", () => {
     expect(screen.getByText("Add and manage your daily activities")).toBeInTheDocument();
   });
 
-  it("has properly sized touch targets for mobile", () => {
+  it("has 44px minimum touch targets for actions", async () => {
+    const user = createMobileUser();
     renderActivitiesPage();
-
-    // Check form submit button
-    const submitButton = screen.getByRole("button", { name: /add activity/i });
-    const submitButtonSize = checkTouchTargetSize(submitButton);
-    expect(submitButtonSize.meetsRequirements).toBe(true);
-
-    // Check checkboxes
-    const checkboxes = screen.getAllByRole("checkbox");
-    checkboxes.forEach(checkbox => {
-      const checkboxSize = checkTouchTargetSize(checkbox.parentElement!);
-      expect(checkboxSize.width).toBeGreaterThanOrEqual(44);
-    });
-
-    // Check delete buttons
-    const deleteButtons = screen.getAllByText("Delete");
-    deleteButtons.forEach(button => {
-      const buttonSize = checkTouchTargetSize(button);
-      expect(buttonSize.meetsRequirements).toBe(true);
-    });
+    for (const input of screen.getAllByRole("checkbox")) {
+      expect(input.closest("label")).toHaveClass("min-h-11", "min-w-11");
+    }
+    for (const button of screen.getAllByRole("button", { name: /delete/i })) {
+      expect(button).toHaveClass("min-h-11", "min-w-11");
+    }
+    await user.click(screen.getByRole("button", { name: "Add new item" }));
+    expect(screen.getByRole("button", { name: "Add Activity" })).toHaveClass("min-h-11");
   });
 
   it("provides proper form input experience on mobile", async () => {
     const user = createMobileUser();
     renderActivitiesPage();
 
+    await user.click(screen.getByRole("button", { name: "Add new item" }));
     const nameInput = screen.getByPlaceholderText(/german study, workout/i);
     const categorySelect = screen.getByDisplayValue("Physical");
     const amountInput = screen.getByPlaceholderText(/30 min, 10 pages/i);
@@ -110,13 +101,32 @@ describe.skip("Activities Page - Mobile Optimization", () => {
     expect(nameInput).toHaveValue("Test Activity");
     expect(categorySelect).toHaveValue("Mental");
     expect(amountInput).toHaveValue("15 min");
+    await user.click(screen.getByRole("button", { name: "Add Activity" }));
+    expect(screen.queryByRole("form")).not.toBeInTheDocument();
   });
 
-  it("has responsive grid layout that adapts to mobile", () => {
+  it("keeps the draft after a failed save and allows retry", async () => {
+    add.mockRejectedValueOnce(new Error("Storage unavailable"));
+    const user = createMobileUser();
+    renderActivitiesPage();
+    await user.click(screen.getByRole("button", { name: "Add new item" }));
+    const input = screen.getByLabelText("Activity Name");
+    await user.type(input, "Walk");
+    const save = screen.getByRole("button", { name: "Add Activity" });
+    await user.click(save);
+    expect(input).toHaveValue("Walk");
+    expect(save).toBeEnabled();
+    await user.click(save);
+    expect(add).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("form")).not.toBeInTheDocument();
+  });
+
+  it("has responsive grid layout that adapts to mobile", async () => {
     renderActivitiesPage();
 
     // The form should have responsive padding
-    const form = screen.getByText("Add New Activity").closest("form");
+    await createMobileUser().click(screen.getByRole("button", { name: "Add new item" }));
+    const form = screen.getByRole("form", { name: "New activity" });
     expect(form).toHaveClass("p-4", "md:p-6");
 
     // Input grid should be responsive
@@ -139,7 +149,7 @@ describe.skip("Activities Page - Mobile Optimization", () => {
     });
   });
 
-  it("shows proper loading and error states", () => {
+  it("shows the current activity count", () => {
     renderActivitiesPage();
 
     // Should show count of activities
